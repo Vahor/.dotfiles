@@ -50,7 +50,7 @@ vim.opt.smartcase = true
 vim.opt.signcolumn = 'yes'
 
 -- Decrease update time
-vim.opt.updatetime = 250
+vim.opt.updatetime = 400
 vim.opt.timeoutlen = 300
 
 -- Configure how new splits should be opened
@@ -379,11 +379,6 @@ require('lazy').setup {
 
       local inlayHintTs = {
         parameterNames = { enabled = 'literals' },
-        parameterTypes = { enabled = true },
-        variableTypes = { enabled = true },
-        propertyDeclarationTypes = { enabled = true },
-        functionLikeReturnTypes = { enabled = true },
-        enumMemberValues = { enabled = true },
       }
 
       local servers = {
@@ -424,14 +419,11 @@ require('lazy').setup {
             },
           },
 
-          tsgo = {
+          tsc = {
             settings = {
-              typescript = {
+              ['js/ts'] = {
                 inlayHints = inlayHintTs,
               },
-              -- javascript = {
-              --   inlayHints = inlayHintTs,
-              -- },
             },
           },
 

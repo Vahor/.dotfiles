@@ -34,9 +34,6 @@
 	prune = true
 	pruneTags = true
 
-[hub]
-	protocol = https
-
 [github]
 	user = vahor
 

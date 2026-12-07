@@ -10,9 +10,6 @@ export XDG_CONFIG_HOME="$HOME/.config"
 export HOMEBREW_NO_ANALYTICS=1
 export OPENCV_BUILD_ROOT=~/opencv
 
-#source $HOME/.cargo/env
-
-
 addToPath() {
     if [[ "$PATH" != *"$1"* ]]; then
         export PATH=$PATH:$1

@@ -38,9 +38,6 @@ fi
 # bun completions
 [ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"
 
-# Pulumi esc
-# eval "$(esc completion zsh)"
-
 bindkey "^[[1;5C" forward-word
 bindkey "^[[1;5D" backward-word
 export PATH="$HOME/.spin/bin:$PATH"

@@ -64,12 +64,12 @@ zprof
 
 then run zsh
 
-Perfs as of 2026-05-16:
+Perfs as of 2026-12-07:
 
 ```
-Benchmark 1: zsh -i -c exit
-  Time (mean ± σ):     122.0 ms ±   4.9 ms    [User: 61.5 ms, System: 47.0 ms]
-  Range (min … max):   112.1 ms … 131.7 ms    23 runs
+Benchmark 1: zsh -i -c exit (32 runs)
+                mean     ±       σ          min     …     max
+  Wall Time     91.0 ms  ±     3.7 ms      85.8 ms  …   100.6 ms
 
 ```
 
@@ -83,12 +83,12 @@ hyperfine 'nvim -c quitall'
 
 then run nvim
 
-Perfs as of 2026-05-16:
+Perfs as of 2026-12-07:
 
 ```
-Benchmark 1: nvim -c quitall
-  Time (mean ± σ):     146.1 ms ±   7.5 ms    [User: 114.2 ms, System: 55.9 ms]
-  Range (min … max):   133.7 ms … 164.9 ms    20 runs
+Benchmark 1: nvim -c quitall (32 runs)
+                mean     ±       σ          min     …     max
+  Wall Time     92.2 ms  ±     3.5 ms      88.4 ms  …   107.6 ms
 ```
 
 

@@ -5,7 +5,6 @@ return {
   dependencies = {
     { 'kkharji/sqlite.lua' },
     { 'nvim-telescope/telescope.nvim' },
-    { 'stevearc/dressing.nvim' }, -- optional: better UI
   },
   keys = {
     { '<leader><leader>', '<cmd>BookmarksGoto<cr>', desc = 'Search Bookmarks' },

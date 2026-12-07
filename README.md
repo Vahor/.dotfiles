@@ -128,7 +128,7 @@ Benchmark 1: nvim -c quitall
 - For shell changes:
 
   ```bash
-  zsh -n zsh/.zprofile zsh/.zshrc zsh/base.zsh
+  zsh -n zsh/.zprofile zsh/.zshrc
   zsh -df -i -c 'source "$HOME/.dotfiles/zsh/.zshrc"; echo shell-ok'
   ```
 

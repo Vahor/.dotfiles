@@ -4,10 +4,23 @@ return {
   event = 'VeryLazy',
   dependencies = {
     { 'kkharji/sqlite.lua' },
-    { 'nvim-telescope/telescope.nvim' },
   },
   keys = {
-    { '<leader><leader>', '<cmd>BookmarksGoto<cr>', desc = 'Search Bookmarks' },
+    { '<leader><leader>', function()
+      local repo = require 'bookmarks.domain.repo'
+      local service = require 'bookmarks.domain.service'
+      local bookmarks = repo.get_all_bookmarks()
+      vim.ui.select(bookmarks, {
+        prompt = 'Bookmarks: ',
+        format_item = function(b)
+          return b.name
+        end,
+      }, function(choice)
+        if choice then
+          service.goto_bookmark(choice.id)
+        end
+      end)
+    end, desc = 'Search Bookmarks' },
     { '<leader>mm', '<cmd>BookmarksMark<cr>', desc = 'Book[m]arks add' },
     { '<leader>dm', '<cmd>DeleteBookmarkAtCursor<cr>', desc = 'Book[m]arks [d]elete' },
   },

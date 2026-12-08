@@ -42,6 +42,7 @@ bindkey "^[[1;5C" forward-word
 bindkey "^[[1;5D" backward-word
 export PATH="$HOME/.spin/bin:$PATH"
 
-if [[ -z "$TMUX" && -z "$ZSH_EXECUTION_STRING" ]] && command -v tmux >/dev/null 2>&1; then
-  tmux new-session -A -s default
+# Rex: keep the server's rex CLI first on PATH even if startup files reorder it
+if [ -n "$REX_BIN_DIR" ]; then
+  export PATH="$REX_BIN_DIR:$PATH"
 fi

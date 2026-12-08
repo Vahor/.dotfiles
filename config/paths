@@ -1,3 +1,12 @@
 #!/usr/bin/env bash
 
 addToPath $HOME/.local/bin
+
+# Rex CLI: the server binary bundled with the Mac app. "Versions/Current" is a
+# symlink, so this path survives Rex app updates. Inside Rex terminals this is
+# already handled via REX_BIN_DIR (see zsh/.zshrc).
+rex_bin_dir="$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS"
+if [ -d "$rex_bin_dir" ]; then
+  addToPathFront "$rex_bin_dir"
+fi
+unset rex_bin_dir

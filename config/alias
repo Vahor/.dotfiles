@@ -86,4 +86,16 @@ tmp() {
   cd "$tmp_dir"
 }
 
+ob() {
+  if [[ -z "$OPENBOT_SSH_HOST" ]]; then
+    echo "Set OPENBOT_SSH_HOST in config/alias.personal" >&2
+    return 1
+  fi
 
+  local bun=/data/.config/OpenBot/provider-runtimes/bun/linux-x64/1.4.5/bin/bun
+  local cli=/opt/OpenBot/app/resources/cli/openbot-cli.mjs
+
+  # Quote each argument for the remote shell, including multiline prompts.
+  ssh -T -o StrictHostKeyChecking=yes -- "$OPENBOT_SSH_HOST" \
+    "k3s kubectl -n openbot exec -i deployment/openbot -- $bun $cli ${(j: :)${(@qq)@}}"
+}

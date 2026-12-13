@@ -88,7 +88,14 @@ tmp() {
 
 ob() {
   if [[ $# == 1 && $1 == run ]]; then
-    set -- list
+    setopt localoptions pipefail
+    ob list --json | jq -r '
+      [.agents[].name] | sort |
+      if length == 0 then "No agents available."
+      else "Agents  \(join("  ·  "))\n\n  ob run <agent> \"<message>\" [--wait]"
+      end
+    '
+    return
   fi
 
   local runner='

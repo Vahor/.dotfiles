@@ -87,9 +87,8 @@ tmp() {
 }
 
 ob() {
-  if [[ -z "$OPENBOT_SSH_HOST" ]]; then
-    echo "Set OPENBOT_SSH_HOST in config/alias.personal" >&2
-    return 1
+  if [[ $# == 1 && $1 == run ]]; then
+    set -- list
   fi
 
   local runner='
@@ -97,7 +96,9 @@ ob() {
     exec "$bun" /opt/OpenBot/app/resources/cli/openbot-cli.mjs "$@"
   '
 
+  local lookup='k3s crictl ps -q --namespace "^openbot$" --name "^openbot$" --state Running'
+
   # Quote each argument for the remote shell, including multiline prompts.
-  ssh -T -o StrictHostKeyChecking=yes -- "$OPENBOT_SSH_HOST" \
-    "k3s kubectl -n openbot exec -i deployment/openbot -- sh -c ${(qq)runner} ob ${(j: :)${(@qq)@}}"
+  ssh -T -o StrictHostKeyChecking=yes root@srv-3 \
+    "k3s crictl exec -i \$($lookup) sh -c ${(qq)runner} ob ${(j: :)${(@qq)@}}"
 }

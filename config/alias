@@ -86,26 +86,4 @@ tmp() {
   cd "$tmp_dir"
 }
 
-ob() {
-  if [[ $# == 1 && $1 == run ]]; then
-    setopt localoptions pipefail
-    ob list --json | jq -r '
-      [.agents[].name] | sort |
-      if length == 0 then "No agents available."
-      else "Agents  \(join("  ·  "))\n\n  ob run <agent> \"<message>\" [--wait]"
-      end
-    '
-    return
-  fi
 
-  local runner='
-    bun=$(printf "%s\n" "$HOME"/.config/OpenBot/provider-runtimes/bun/linux-x64/*/bin/bun | sort -V | tail -n 1)
-    exec "$bun" /opt/OpenBot/app/resources/cli/openbot-cli.mjs "$@"
-  '
-
-  local lookup='k3s crictl ps -q --namespace "^openbot$" --name "^openbot$" --state Running'
-
-  # Quote each argument for the remote shell, including multiline prompts.
-  ssh -T -o StrictHostKeyChecking=yes root@srv-3 \
-    "k3s crictl exec -i \$($lookup) sh -c ${(qq)runner} ob ${(j: :)${(@qq)@}}"
-}

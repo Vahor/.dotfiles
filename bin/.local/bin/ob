@@ -8,6 +8,8 @@ usage() {
   ob run <agent> "<task>"          Queue a task
   ob ask <agent> "<task>"          Wait for the answer (run --wait)
   ob last <agent>                  Check the last queued task from this Mac
+  ob history <agent> [-n COUNT | --all] [--answers] [--json]
+                                  Last 20 messages by default. Raw text may contain secrets.
   ob status <agent> <delivery-id>  Check a specific task
   ob list                          List agents with Local scripts enabled
 
@@ -27,16 +29,86 @@ fail() {
   exit 1
 }
 
-native() {
+remote_bun() {
   local runner='
     bun=$(printf "%s\n" "$HOME"/.config/OpenBot/provider-runtimes/bun/linux-x64/*/bin/bun | sort -V | tail -n 1)
-    exec "$bun" /opt/OpenBot/app/resources/cli/openbot-cli.mjs "$@"
+    exec "$bun" "$@"
   '
   local lookup='k3s crictl ps -q --namespace "^openbot$" --name "^openbot$" --state Running'
 
   # Quote each argument for the remote shell, including multiline prompts.
   ssh -T -o StrictHostKeyChecking=yes root@srv-3 \
     "k3s crictl exec -i \$($lookup) sh -c ${(qq)runner} ob ${(j: :)${(@qq)@}}"
+}
+
+native() {
+  remote_bun /opt/OpenBot/app/resources/cli/openbot-cli.mjs "$@"
+}
+
+show_history() {
+  local usage='Usage: ob history <agent> [-n COUNT | --all] [--answers] [--json]'
+  [[ $# -ge 1 ]] || fail "$usage"
+  if [[ $1 == --help || $1 == -h ]]; then print -r -- "$usage"; return; fi
+
+  local agent=$1 limit='' answers=0 json=0
+  shift
+  while (( $# )); do
+    case $1 in
+      -n)
+        [[ -z $limit && ${2:-} == <1-999999999> ]] || fail "$usage"
+        limit=$2
+        shift
+        ;;
+      --all) [[ -z $limit ]] || fail "$usage"; limit=-1 ;;
+      --answers) answers=1 ;;
+      --json) json=1 ;;
+      *) fail "$usage" ;;
+    esac
+    shift
+  done
+
+  read_messages "$agent" "${limit:-20}" "$answers" "$json"
+}
+
+# Temporary until nightly-labs/openbot#5690. Only request text for CLI-visible agents.
+read_messages() {
+  local id
+  id=$(native list --json | jq -er --arg ref "$1" '
+    [.agents[] | select(.id == $ref or (.name | ascii_downcase) == ($ref | ascii_downcase))]
+    | if length == 1 then .[0].id else error("Unknown or ambiguous agent. Check ob list.") end')
+
+  remote_bun - "$id" "$2" "$3" <<'JS' | format_history "$4"
+import { Database } from "bun:sqlite";
+
+const [agent, limit, answers] = process.argv.slice(2);
+const db = new Database(process.env.HOME + "/.config/OpenBot/openbot.db", { readonly: true });
+const messages = db.query(`
+  SELECT m.message_id AS id, m.thread_id AS threadId, m.created_at AS createdAt,
+         m.author, m.status, m.item_type AS itemType, json_extract(m.message_json, '$.text') AS text
+  FROM projection_thread_messages m JOIN projection_threads t USING (thread_id)
+  WHERE t.agent_id = ?
+    AND m.thread_id NOT IN (SELECT thread_id FROM projection_channel_contexts)
+    AND m.author IN ('user', 'assistant', 'agent')
+    AND length(trim(json_extract(m.message_json, '$.text'))) > 0
+    AND (? = 0 OR (m.author = 'assistant' AND m.status = 'completed'
+      AND coalesce(m.item_type, '') NOT IN ('commentary', 'question_prompt', 'plan', 'subagents', 'routine_quiet_answer')))
+  ORDER BY m.created_at DESC, m.ordinal DESC, m.message_id DESC
+  LIMIT ?
+`).all(agent, Number(answers), Number(limit));
+db.close();
+
+for (const message of messages.reverse()) console.log(JSON.stringify(message));
+JS
+}
+
+format_history() {
+  if (( $1 )); then
+    jq -s .
+  else
+    jq -r '
+      (.createdAt | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601 | strflocaltime("%Y-%m-%d %H:%M")) as $time |
+      "\($time)  \(.author)\n\(.text | gsub("[\\x00-\\x08\\x0b-\\x1f\\x7f-\\x9f]"; ""))\n"'
+  fi
 }
 
 # Keep only the delivery ID. OpenBot holds the prompt and answer.
@@ -107,6 +179,7 @@ edit_profile() {
 case ${1:-} in
   ''|help|-h|--help) usage ;;
   ask) shift; native run --wait "$@" ;;
+  history) shift; show_history "$@" ;;
   last)
     [[ $# == 2 ]] || fail 'Usage: ob last <agent>'
     file=$(receipt "$2")

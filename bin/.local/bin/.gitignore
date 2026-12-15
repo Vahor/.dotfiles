@@ -6,6 +6,7 @@
 !cpdup
 !elb-logs
 !git-redate
+!git-worktree-name
 !gitopen
 !require_command
 !tmux-sessionizer

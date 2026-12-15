@@ -37,14 +37,8 @@ if (process.argv[2] === "--track") {
 }
 
 function linkedWorktree(cwd) {
-  const git = Bun.spawnSync(
-    ["git", "-C", cwd, "rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir", "--show-toplevel"],
-    { stderr: "ignore", timeout: 1000 },
-  );
-  if (!git.success) return;
-
-  const [gitDir, commonDir, root] = git.stdout.toString().split("\n");
-  if (gitDir !== commonDir) return basename(root);
+  const result = Bun.spawnSync(["git-worktree-name", cwd], { stderr: "ignore", timeout: 1000 });
+  if (result.success) return result.stdout.toString().trimEnd();
 }
 
 function label(color, text, type = "text") {

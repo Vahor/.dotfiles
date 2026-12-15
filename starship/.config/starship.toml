@@ -23,3 +23,10 @@ disabled = false
 
 [battery]
 disabled=true
+
+[custom.worktree]
+require_repo = true
+when = true
+command = "git-worktree-name"
+format = '([worktree $output]($style) )'
+style = "bold yellow"

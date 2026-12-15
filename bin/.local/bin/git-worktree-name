@@ -1,0 +1,11 @@
+#!/bin/sh
+
+git -C "${1:-.}" rev-parse --path-format=absolute --git-dir --git-common-dir --show-toplevel 2>/dev/null | {
+    IFS= read -r git_dir || exit 1
+    IFS= read -r common_dir || exit 1
+    IFS= read -r root || exit 1
+
+    if [ "$git_dir" != "$common_dir" ]; then
+        printf '%s\n' "${root##*/}"
+    fi
+}

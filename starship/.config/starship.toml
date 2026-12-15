@@ -24,9 +24,6 @@ disabled = false
 [battery]
 disabled=true
 
-[custom.worktree]
-require_repo = true
-when = true
-command = "git-worktree-name"
-format = '([worktree $output]($style) )'
+[env_var.STARSHIP_WORKTREE]
+format = '[worktree $env_value]($style) '
 style = "bold yellow"

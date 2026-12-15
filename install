@@ -6,14 +6,13 @@ pushd $DOTFILES
 
 git submodule update --init --recursive agents || exit 1
 
+# Keep runtime directories local and let Stow link individual skill directories.
+mkdir -p "$HOME/.codex" "$HOME/.agents/skills" || exit 1
+
 for folder in $(echo $STOW_FOLDERS | sed "s/,/ /g")
 do
-    # The agents package is linked file by file to keep Codex runtime files out of the checkout.
-    stow_flags=""
-    [[ $folder == agents ]] && stow_flags="--no-folding"
-
-    stow $stow_flags -D $folder
-    stow $stow_flags --dotfiles $folder
+    stow -D $folder
+    stow --dotfiles $folder || exit 1
     echo "Adding $folder"
 done
 popd

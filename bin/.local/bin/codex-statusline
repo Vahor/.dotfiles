@@ -18,7 +18,7 @@ function toolDirectory({ cwd, tool_name, tool_input }) {
   }
 
   // Only interpret literal paths. Never evaluate shell input in the hook.
-  const path = command.match(/^\s*(?:cd|git\s+-C)\s+(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))/);
+  const path = command.match(/^\s*(?:\(\s*)?(?:cd|git\s+-C)\s+(?:"([^"]+)"|'([^']+)'|([^\s;&|)]+))/);
   if (!path) return cwd;
 
   const target = path[1] || path[2] || path[3];

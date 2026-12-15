@@ -2,6 +2,7 @@
 !.gitignore
 
 !$
+!codex-statusline
 !cpdup
 !elb-logs
 !git-redate

@@ -43,6 +43,40 @@ git submodule update --init --recursive agents
 
 See `agents/README.md` for the instruction and skill layout and Codex links. Update agent content inside the submodule, then record its new commit in dotfiles.
 
+## Codex CLI status line
+
+The [status line](bin/.local/bin/codex-statusline) shows the linked Git worktree name next to the model. The directory after the model stays at the session root. It uses Bun and Git from `PATH`.
+
+After stowing `bin`, merge these settings into the corresponding sections of `~/.codex/config.toml` and restart Codex. The experimental provider replaces the built-in footer.
+
+```toml
+[features]
+tui_extensions_statusline = true
+
+[mcp_servers.worktree_status]
+command = "codex-statusline"
+
+[tui]
+status_line_provider = { server = "worktree_status", tool = "footer" }
+```
+
+To follow work outside the session root, merge this entry into `~/.codex/hooks.json` and review the command in `/hooks`. Restart existing Codex sessions after changing the provider.
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(Bash|apply_patch)$",
+        "hooks": [{ "type": "command", "command": "codex-statusline --track", "timeout": 2 }]
+      }
+    ]
+  }
+}
+```
+
+The hook caches one directory per thread under `$XDG_CACHE_HOME/codex-statusline` (default `~/.cache/codex-statusline`). It uses the latest command's working directory, a leading literal `cd` or `git -C`, or the first file in a patch. It cannot follow directory changes inside scripts.
+
 ## Shell startup benchmark
 
 Preferred:

@@ -14,6 +14,23 @@ export DOTFILES="$HOME/.dotfiles"
 export PATH="$HOME/.bun/bin:$PATH"
 export HOMEBREW_NO_AUTO_UPDATE="${HOMEBREW_NO_AUTO_UPDATE:-1}"
 
+update_starship_worktree() {
+  unset STARSHIP_WORKTREE
+  local root=${PWD:A} worktree
+  while [[ $root != / && ! -e $root/.git ]]; do
+    root=${root:h}
+  done
+
+  # Linked worktrees and submodules both use a .git file.
+  [[ -f $root/.git ]] || return 0
+  worktree=$(git-worktree-name) || return 0
+  [[ -z $worktree ]] || export STARSHIP_WORKTREE="$worktree"
+}
+
+autoload -Uz add-zsh-hook
+add-zsh-hook chpwd update_starship_worktree
+update_starship_worktree
+
 eval "$(starship init zsh)"
 
 zsh_functions="$HOME/.dotfiles/zsh/functions"

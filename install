@@ -8,9 +8,9 @@ git submodule update --init --recursive agents || exit 1
 
 for folder in $(echo $STOW_FOLDERS | sed "s/,/ /g")
 do
-    # Link files individually so Codex runtime data stays outside the checkout.
+    # The agents package is linked file by file to keep Codex runtime files out of the checkout.
     stow_flags=""
-    [[ $folder == agents || $folder == codex ]] && stow_flags="--no-folding"
+    [[ $folder == agents ]] && stow_flags="--no-folding"
 
     stow $stow_flags -D $folder
     stow $stow_flags --dotfiles $folder

@@ -1,0 +1,116 @@
+#!/usr/bin/env bun
+
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, dirname, join, resolve } from "node:path";
+import { createInterface } from "node:readline";
+
+function stateFile(id) {
+  if (!/^[a-f0-9-]{36}$/i.test(id)) throw new Error("Invalid thread ID");
+  return join(process.env.XDG_CACHE_HOME || join(homedir(), ".cache"), "codex-statusline", id);
+}
+
+function toolDirectory({ cwd, tool_name, tool_input }) {
+  const command = tool_input.command;
+  if (tool_name === "apply_patch") {
+    const file = command.match(/^\*\*\* (?:Update|Add|Delete) File: (.+)$/m)?.[1];
+    return file ? dirname(resolve(cwd, file)) : cwd;
+  }
+
+  // Only interpret literal paths. Never evaluate shell input in the hook.
+  const path = command.match(/^\s*(?:\(\s*)?(?:cd|git\s+-C)\s+(?:"([^"]+)"|'([^']+)'|([^\s;&|)]+))/);
+  if (!path) return cwd;
+
+  const target = path[1] || path[2] || path[3];
+  return target.startsWith("~/") ? resolve(homedir(), target.slice(2)) : resolve(cwd, target);
+}
+
+if (process.argv[2] === "--track") {
+  const event = await Bun.stdin.json();
+  const file = stateFile(event.session_id);
+  const temporary = file + "." + process.pid;
+
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  writeFileSync(temporary, toolDirectory(event), { mode: 0o600, flag: "wx" });
+  renameSync(temporary, file);
+  process.exit(0);
+}
+
+function linkedWorktree(cwd) {
+  const git = Bun.spawnSync(
+    ["git", "-C", cwd, "rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir", "--show-toplevel"],
+    { stderr: "ignore", timeout: 1000 },
+  );
+  if (!git.success) return;
+
+  const [gitDir, commonDir, root] = git.stdout.toString().split("\n");
+  if (gitDir !== commonDir) return basename(root);
+}
+
+function label(color, text, type = "text") {
+  return { type, props: { color }, children: [text] };
+}
+
+function render({ id, workspace, model, name }) {
+  const file = stateFile(id);
+  const cwd = existsSync(file) ? readFileSync(file, "utf8") : workspace.cwd;
+  const worktree = linkedWorktree(cwd);
+  const modelLabel = [model.display_name, model.reasoning_level].filter(Boolean).join(" ");
+
+  const children = [
+    worktree && label("info", "worktree " + worktree, "badge"),
+    label("status-model", modelLabel),
+    label("status-path", basename(workspace.cwd) || "/"),
+    name && label("status-thread", name),
+  ].filter(Boolean);
+
+  return { type: "row", props: { gap: 2 }, children };
+}
+
+const uri = "ui://worktree/footer";
+const tool = {
+  name: "footer",
+  title: "Worktree status",
+  description: "Show the Codex footer with a linked Git worktree indicator.",
+  inputSchema: { type: "object", properties: {} },
+  _meta: {
+    "openai/ui": { entrypoints: [{ type: "statusline", resourceUri: uri }] },
+  },
+};
+
+const responses = {
+  initialize: {
+    protocolVersion: "2025-06-18",
+    capabilities: { tools: {}, resources: {} },
+    serverInfo: { name: "codex-statusline", version: "1.0" },
+  },
+  ping: {},
+  "tools/list": { tools: [tool] },
+  "tools/call": { content: [{ type: "text", text: tool.description }] },
+  "resources/list": { resources: [] },
+  "resources/templates/list": { resourceTemplates: [] },
+};
+
+function readFooter(params) {
+  const thread = params?._meta?.["com.openai/codex-statusline-state"]?.thread;
+  if (params?.uri !== uri || !thread) throw new Error("Missing footer state");
+
+  const text = JSON.stringify(render(thread));
+  return { contents: [{ uri, mimeType: "application/json", text }] };
+}
+
+for await (const line of createInterface({ input: process.stdin })) {
+  const reply = { jsonrpc: "2.0", id: null };
+  try {
+    const { id, method, params } = JSON.parse(line);
+    if (id === undefined) continue;
+
+    reply.id = id;
+    if (method === "resources/read") reply.result = readFooter(params);
+    else if (Object.hasOwn(responses, method)) reply.result = responses[method];
+    else reply.error = { code: -32601, message: "Method not found" };
+  } catch (error) {
+    reply.error = { code: -32602, message: error.message };
+  }
+  console.log(JSON.stringify(reply));
+}

@@ -1,0 +1,8 @@
+[features]
+tui_extensions_statusline = true
+
+[mcp_servers.worktree_status]
+command = "codex-statusline"
+
+[tui]
+status_line_provider = { server = "worktree_status", tool = "footer" }

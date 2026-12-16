@@ -8,6 +8,7 @@
 !git-redate
 !git-worktree-name
 !gitopen
+!ob
 !require_command
 !tmux-sessionizer
 !todos
